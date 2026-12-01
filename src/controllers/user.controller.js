@@ -412,7 +412,7 @@ export const updateProvider = async (req, res) => {
 // ============================================================
 // GET /api/users/provider/:id/contact
 // Providerin əlaqə məlumatlarını qaytarır
-// requireAuth ilə qorunur — guest → LOGIN_REQUIRED (route səviyyəsində)
+// optionalAuth: guest də görə bilər, amma e-poçt yalnız login olmuş istifadəçiyə qaytarılır
 // ============================================================
 export const getProviderContact = async (req, res) => {
   try {
@@ -432,7 +432,7 @@ export const getProviderContact = async (req, res) => {
       success: true,
       contact: {
         fullName:    provider.fullName,
-        email:       provider.email,
+        email:       req.user ? provider.email : null,
         phone:       provider.phone   || null,
         bio:         provider.bio     || null,
         companyName: provider.providerProfile?.companyName || null,

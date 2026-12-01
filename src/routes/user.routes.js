@@ -61,9 +61,9 @@ router.post("/verify-email-change", requireAuth, verifyEmailChange);
 
 // ============================================================
 // GET /api/users/provider/:id/contact → Providerin əlaqə məlumatı
-// LOGIN TƏLƏB OLUNUR — guest istifadəçilər login ekranına yönləndirilir
+// 🔓 GUEST DOSTU — qonaqlar da görür (e-poçt istisna: yalnız login olanlara qaytarılır)
 // ============================================================
-router.get("/provider/:id/contact", requireAuth, getProviderContact);
+router.get("/provider/:id/contact", optionalAuth, getProviderContact);
 
 // ============================================================
 // GET /api/users/provider/:id/whatsapp → Birbaşa WhatsApp-a yönləndir

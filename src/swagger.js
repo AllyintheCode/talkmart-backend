@@ -2280,7 +2280,7 @@ export default {
     "/users/provider/{id}/contact": {
       "get": {
         "summary": "Providerin əlaqə məlumatlarını gətir",
-        "description": "🔐 **LOGIN TƏLƏB OLUNUR** — Token olmadan `LOGIN_REQUIRED` xətası qaytarılır. Mobil tətbiq bu xətaı alıb istifadəçini login ekranına aparmalıdır.\n\nLogin olan istifadəçilər providerin telefon, e-poçt, şirkət adı, yer, vebsayt, Instagram və WhatsApp məlumatlarını gətirə bilər.",
+        "description": "🔓 **GUEST DOSTU** — Token olmadan da işləyir. Qonaqlar providerin ad, telefon, şirkət adı, yer, vebsayt, Instagram və WhatsApp məlumatlarını görür; `email` qonaq üçün `null` qaytarılır.\n\nLogin olan istifadəçilər üçün `email` də qaytarılır.",
         "tags": [
           "User"
         ],
