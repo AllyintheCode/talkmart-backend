@@ -1930,6 +1930,39 @@ export default {
       }
     },
     "/videos/{id}": {
+      "patch": {
+        "summary": "Öz videonu redaktə et (yalnız provider)",
+        "description": "Göndərilən sahələr yenilənir. `title`, `description` və ya `price` dəyişəndə video aktiv qalır. `categoryId` dəyişəndə video yenidən admin təsdiqinə göndərilir (`moderationStatus: review`, `status: inactive`).",
+        "tags": ["Video"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "in": "path", "name": "id", "required": true, "schema": { "type": "string" }, "example": "64efc9abc1234567890def12" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": { "type": "string" },
+                  "description": { "type": "string" },
+                  "price": { "type": "number", "example": 25 },
+                  "categoryId": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Video yeniləndi. `requiresReview` yenidən təsdiq lazım olub-olmadığını göstərir." },
+          "400": { "description": "Yanlış və ya boş məlumat." },
+          "401": { "description": "İcazəsiz" },
+          "403": { "description": "Qadağan edilib (Provider deyil)" },
+          "404": { "description": "Video və ya kateqoriya tapılmadı." },
+          "409": { "description": "Video hələ emal olunur və ya emal uğursuz olub." }
+        }
+      },
       "delete": {
         "summary": "İD-yə əsasən videonu sil",
         "tags": [

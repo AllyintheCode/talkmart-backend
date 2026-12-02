@@ -6,6 +6,7 @@ import {
   getFeedVideos,
   getExploreVideos,
   getPublicVideoById,
+  updateVideo,
 } from "../controllers/video.controller.js";
 import {
   toggleLike,
@@ -97,6 +98,9 @@ router.post("/upload", verifyToken, providerOnly, uploadLimiter, limitPendingUpl
 
 // GET /api/videos/my-videos  →  providerin öz videoları
 router.get("/my-videos", verifyToken, providerOnly, getMyVideos);
+
+// PATCH /api/videos/:id  →  videonun başlıq/açıqlama/qiymət/kateqoriyasını redaktə et
+router.patch("/:id", verifyToken, providerOnly, updateVideo);
 
 // DELETE /api/videos/:id  →  videonu sil
 router.delete("/:id", verifyToken, providerOnly, deleteVideo);

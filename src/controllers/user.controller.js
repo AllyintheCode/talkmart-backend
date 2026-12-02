@@ -417,10 +417,11 @@ export const updateProvider = async (req, res) => {
 export const getProviderContact = async (req, res) => {
   try {
     const provider = await User.findById(req.params.id)
-      .select("fullName email phone role bio providerProfile")
+      .select("fullName email phone role bio providerProfile isBlocked")
       .lean();
 
-    if (!provider) {
+    // Bloklanmış provider-in əlaqə məlumatı göstərilmir
+    if (!provider || provider.isBlocked) {
       return res.status(404).json({ message: "Provider tapılmadı." });
     }
 
