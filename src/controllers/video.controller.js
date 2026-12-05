@@ -280,7 +280,7 @@ export const deleteVideo = async (req, res) => {
 // BİRLƏŞDİRİLMİŞ API: provider phone, likeCount, saveCount, isLiked, isSaved hamısı bir response-da
 export const getFeedVideos = async (req, res) => {
   try {
-    const limit = Math.min(Math.max(parseInt(req.query.limit) || 10, 1), 30);
+    // Feed-də limit yoxdur: bütün videolar təsadüfi sıra ilə qaytarılır, `limit` nəzərə alınmır
     const userId = req.user?._id || null;
 
     // Artıq göstərilmiş videoların ID-ləri (təkrarın qarşısı): ?exclude=id1,id2,...
@@ -292,7 +292,7 @@ export const getFeedVideos = async (req, res) => {
       .map((s) => new mongoose.Types.ObjectId(s));
 
     // Guest istifadəçilər üçün 30 saniyəlik Redis keşi (exclude olmayanda)
-    const cacheKey = !userId && excludeIds.length === 0 ? `feed:guest:${limit}` : null;
+    const cacheKey = !userId && excludeIds.length === 0 ? "feed:guest:all" : null;
     if (cacheKey) {
       const cached = await getCache(cacheKey);
       if (cached && cached.length > 0) {
@@ -323,7 +323,6 @@ export const getFeedVideos = async (req, res) => {
 
     const pipeline = [
       { $match: matchStage },
-      { $sample: { size: limit } },
       // Provider məlumatları — fullName, companyName, phone
       {
         $lookup: {
@@ -417,6 +416,12 @@ export const getFeedVideos = async (req, res) => {
     });
 
     const videos = await Video.aggregate(pipeline);
+
+    // Təsadüfi sıra (Fisher-Yates)
+    for (let i = videos.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [videos[i], videos[j]] = [videos[j], videos[i]];
+    }
 
     if (cacheKey && videos.length > 0) {
       await setCache(cacheKey, videos, 30); // 30 saniyə keşlə
