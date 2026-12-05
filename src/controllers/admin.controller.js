@@ -1,6 +1,7 @@
 import Onboarding from "../models/Onboarding.js";
 import Category from "../models/Category.js";
 import User from "../models/User.js";
+import Otp from "../models/Otp.js";
 import Video from "../models/Video.js";
 import { uploadToR2, deleteFromR2 } from "../services/r2Upload.service.js";
 import { compressImage } from "../services/compress.service.js";
@@ -341,6 +342,44 @@ export const blockUser = async (req, res) => {
     });
   } catch (err) {
     console.error("blockUser error:", err);
+    return res.status(500).json({ error: "SERVER_ERROR", message: "Server xətası." });
+  }
+};
+
+// ============================================================
+// PATCH /api/admin/users/:id/verification — email təsdiqini admin dəyişir
+// Body: { "emailVerified": true | false }
+// ============================================================
+export const setUserVerification = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { emailVerified } = req.body || {};
+
+    if (typeof emailVerified !== "boolean") {
+      return res.status(400).json({ error: "INVALID_VALUE", message: "emailVerified true və ya false olmalıdır." });
+    }
+
+    const user = /^[a-f0-9]{24}$/i.test(id) ? await User.findById(id).select("role email fullName") : null;
+    if (!user) {
+      return res.status(404).json({ error: "NOT_FOUND", message: "İstifadəçi tapılmadı." });
+    }
+    if (user.role === "admin") {
+      return res.status(403).json({ error: "FORBIDDEN", message: "Admin hesabının təsdiqini dəyişmək mümkün deyil." });
+    }
+
+    await User.updateOne({ _id: user._id }, { $set: { emailVerified } });
+    if (emailVerified) {
+      await Otp.deleteMany({ email: user.email, purpose: "register" });
+    }
+    await invalidateAuthCache(user._id);
+
+    return res.status(200).json({
+      success: true,
+      emailVerified,
+      message: emailVerified ? `${user.fullName} təsdiqləndi.` : `${user.fullName} üçün təsdiq ləğv edildi.`,
+    });
+  } catch (err) {
+    console.error("setUserVerification error:", err);
     return res.status(500).json({ error: "SERVER_ERROR", message: "Server xətası." });
   }
 };

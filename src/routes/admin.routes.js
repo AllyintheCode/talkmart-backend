@@ -11,6 +11,7 @@ import {
   getAllUsers,
   blockUser,
   unblockUser,
+  setUserVerification,
   deleteUser,
   getVideosForReview,
   moderateVideo,
@@ -29,6 +30,7 @@ const router = Router();
 router.get("/users", verifyToken, adminOnly, getAllUsers);
 router.patch("/users/:id/block", verifyToken, adminOnly, blockUser);
 router.patch("/users/:id/unblock", verifyToken, adminOnly, unblockUser);
+router.patch("/users/:id/verification", verifyToken, adminOnly, setUserVerification);
 router.delete("/users/:id", verifyToken, adminOnly, deleteUser);
 
 
