@@ -434,9 +434,9 @@ export const getFeedVideos = async (req, res) => {
 // BİRLƏŞDİRİLMİŞ API: provider phone, isLiked, isSaved hamısı bir response-da
 export const getExploreVideos = async (req, res) => {
   try {
+    // Explore-da limit yoxdur: bütün videolar 1-ci səhifədə qaytarılır, `limit` nəzərə alınmır.
+    // Köhnə tətbiq page=2,3... istəyərsə boş siyahı alır (təkrar video olmasın).
     const page = Math.max(parseInt(req.query.page) || 1, 1);
-    const limit = Math.min(Math.max(parseInt(req.query.limit) || 15, 1), 50);
-    const skip = (page - 1) * limit;
     const userId = req.user?._id || null;
 
     const { categoryId, search, sort, location, minPrice, maxPrice, providerId } = req.query;
@@ -498,8 +498,10 @@ export const getExploreVideos = async (req, res) => {
     else if (sort === "price_low") sortOption = { price: 1, _id: -1 };
     else if (sort === "price_high") sortOption = { price: -1, _id: -1 };
 
-    // Provider məlumatları — fullName, companyName, phone, address
-    const providerLookup = [
+    const pipeline = [
+      { $match: matchStage },
+      { $sort: sortOption },
+      // Provider məlumatları — fullName, companyName, phone, address
       {
         $lookup: {
           from: "users",
@@ -511,28 +513,16 @@ export const getExploreVideos = async (req, res) => {
       { $unwind: "$provider" },
     ];
 
-    const basePipeline = [{ $match: matchStage }];
-
-    // Location filteri provider-in address-inə görədir, ona görə bu halda lookup əvvəl lazımdır.
-    // Əks halda lookup yalnız səhifədəki videolara tətbiq olunur (bütün videolara yox).
+    // Location filteri — provider-in address-inə görə filtrləyirik
     if (location) {
       const safeLocation = String(location).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const locationRegex = new RegExp(safeLocation, "i");
-      basePipeline.push(...providerLookup, {
-        $match: { "provider.providerProfile.address": locationRegex },
-      });
+      pipeline.push({ $match: { "provider.providerProfile.address": locationRegex } });
     }
-
-    const dataPipeline = [
-      { $sort: sortOption },
-      { $skip: skip },
-      { $limit: limit },
-      ...(location ? [] : providerLookup),
-    ];
 
     // Login olmuş istifadəçi üçün isLiked / isSaved əlavə et
     if (userId) {
-      dataPipeline.push(
+      pipeline.push(
         {
           $lookup: {
             from: "videolikes",
@@ -577,7 +567,7 @@ export const getExploreVideos = async (req, res) => {
     }
 
     // Final projection — publicId göndərmirik
-    dataPipeline.push({
+    pipeline.push({
       $project: {
         _id: 1,
         title: 1,
@@ -608,23 +598,15 @@ export const getExploreVideos = async (req, res) => {
       },
     });
 
-    basePipeline.push({
-      $facet: {
-        metadata: [{ $count: "total" }],
-        data: dataPipeline,
-      },
-    });
-
-    const result = await Video.aggregate(basePipeline);
-    const total = result[0]?.metadata[0]?.total || 0;
-    const videos = result[0]?.data || [];
+    const all = await Video.aggregate(pipeline);
+    const videos = page === 1 ? all : [];
 
     return res.status(200).json({
       success: true,
       count: videos.length,
-      total,
+      total: all.length,
       page,
-      totalPages: Math.ceil(total / limit),
+      totalPages: all.length > 0 ? 1 : 0,
       videos,
     });
   } catch (err) {
