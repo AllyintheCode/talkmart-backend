@@ -295,10 +295,31 @@ export const deleteOnboarding = async (req, res) => {
 // Bütün istifadəçiləri limitsiz və filtersiz gətirir (Admin paneldəki modal üçün)
 export const getAllUsers = async (req, res) => {
   try {
-    const users = await User.find()
-      .select("-password -__v")
-      .sort({ createdAt: -1 })
-      .lean();
+    const [users, videoStats] = await Promise.all([
+      User.find().select("-password -__v").sort({ createdAt: -1 }).lean(),
+      // Provayder başına yüklənən video sayı (moderasiya statusuna görə)
+      Video.aggregate([
+        {
+          $group: {
+            _id: "$providerId",
+            total: { $sum: 1 },
+            approved: { $sum: { $cond: [{ $eq: ["$moderationStatus", "approved"] }, 1, 0] } },
+            rejected: { $sum: { $cond: [{ $eq: ["$moderationStatus", "rejected"] }, 1, 0] } },
+          },
+        },
+      ]),
+    ]);
+
+    const statsByProvider = new Map(videoStats.map((s) => [String(s._id), s]));
+
+    for (const user of users) {
+      const s = statsByProvider.get(String(user._id));
+      const total = s?.total || 0;
+      const approved = s?.approved || 0;
+      const rejected = s?.rejected || 0;
+      user.videoCount = total;
+      user.videoStats = { total, approved, rejected, pending: total - approved - rejected };
+    }
 
     return res.status(200).json({
       success: true,
