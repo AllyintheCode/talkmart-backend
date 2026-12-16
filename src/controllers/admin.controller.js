@@ -6,6 +6,7 @@ import Video from "../models/Video.js";
 import { uploadToR2, deleteFromR2 } from "../services/r2Upload.service.js";
 import { compressImage } from "../services/compress.service.js";
 import { invalidateAuthCache } from "../middlewares/auth.middleware.js";
+import { delCache } from "../config/redis.js";
 
 // ============================
 // DASHBOARD STATİSTİKALARI (ADMIN)
@@ -216,6 +217,8 @@ export const createOnboarding = async (req, res) => {
       publicId: key,    // R2 key (silmək üçün)
     });
 
+    await delCache("onboarding:screens");
+
     return res.status(201).json({ success: true, message: "Onboarding ekranı yaradıldı.", screen: newScreen });
   } catch (err) {
     console.error("createOnboarding error:", err);
@@ -256,6 +259,7 @@ export const updateOnboarding = async (req, res) => {
     if (order !== undefined) screen.order = parseInt(order);
 
     await screen.save();
+    await delCache("onboarding:screens");
 
     return res.status(200).json({ success: true, message: "Onboarding ekranı yeniləndi.", screen });
   } catch (err) {
@@ -279,6 +283,7 @@ export const deleteOnboarding = async (req, res) => {
 
     // Bazadan silirik
     await screen.deleteOne();
+    await delCache("onboarding:screens");
 
     return res.status(200).json({ success: true, message: "Onboarding ekranı silindi." });
   } catch (err) {
